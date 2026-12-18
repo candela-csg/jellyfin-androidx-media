@@ -8,8 +8,6 @@ on:
   workflow_dispatch:
 
 env:
-  # Versión del .aar: la de Media3 + nuestra revisión
-  JELLYFIN_VERSION: 1.11.1+1
   NDK_VER: 26.1.10909125
   CMAKE_VER: 3.31.1
 
@@ -26,7 +24,7 @@ jobs:
         uses: actions/setup-java@f2beeb24e141e01a676f977032f5a29d81c9e27e # v5.1.0
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@4d9f0ba0025fe599b4ebab900eb7f3a1d93ef4c2 # v5.0.0
       - name: Cache NDK
@@ -38,11 +36,13 @@ jobs:
         run: sudo ${ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager --install "ndk;${NDK_VER}" "cmake;${CMAKE_VER}"
       - name: Build ffmpeg
         run: ./build.sh
-      - name: Build extension and publish library locally
-        run: ./gradlew :media3-ffmpeg-decoder:publishToMavenLocal
+      # Desde Media3 1.11 sus módulos usan los plugins de su build-logic: se compila con su propio Gradle
+      - name: Build extension with the Media3 build
+        working-directory: media
+        run: ./gradlew :lib-decoder-ffmpeg:assembleRelease
       - name: Upload AAR
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: media3-ffmpeg-decoder
-          path: ~/.m2/repository/org/jellyfin/media3/media3-ffmpeg-decoder/
+          path: media/libraries/decoder_ffmpeg/**/outputs/aar/*.aar
           if-no-files-found: error
