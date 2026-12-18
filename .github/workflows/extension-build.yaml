@@ -5,8 +5,11 @@ on:
     branches:
       - master
   pull_request:
+  workflow_dispatch:
 
 env:
+  # Versión del .aar: la de Media3 + nuestra revisión
+  JELLYFIN_VERSION: 1.11.1+1
   NDK_VER: 26.1.10909125
   CMAKE_VER: 3.31.1
 
@@ -37,3 +40,9 @@ jobs:
         run: ./build.sh
       - name: Build extension and publish library locally
         run: ./gradlew :media3-ffmpeg-decoder:publishToMavenLocal
+      - name: Upload AAR
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: media3-ffmpeg-decoder
+          path: ~/.m2/repository/org/jellyfin/media3/media3-ffmpeg-decoder/
+          if-no-files-found: error
